@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>먼저 먹자 체험판</title>
+<meta name="theme-color" content="#93A38D">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+:root {
+  --door: #93A38D;            /* 문 색: 쑥색. 회청색으로 바꾸려면 #8499AD */
+  --grip: #73836F;
+  --ink: #17242B;
+  --sub: #40515A;
+  --line: #D5DFE3;
+  --edge: #758B96;
+  --link: #0B5C8A;
+  --danger: #B3261E;
+  --badge: 0px;               /* 넷리파이 표시가 차지하는 높이. main.js가 잰다. */
+  --safe: calc(env(safe-area-inset-bottom, 0px) + var(--badge));
+}
+
+@supports (color: color-mix(in srgb, red, blue)) {
+  :root { --grip: color-mix(in srgb, var(--door) 74%, #17242B); }
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #DCE6EB;
+  color: var(--ink);
+  font: 400 16px/1.4 'IBM Plex Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  -webkit-text-size-adjust: 100%;
+}
+h1, h2, p, ol, ul, fieldset { margin: 0; padding: 0; }
+fieldset { min-width: 0; border: 0; }
+button, input { font: inherit; color: inherit; }
+button { padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:disabled { cursor: default; }
+a { color: var(--link); font-weight: 600; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+h1:focus, h2:focus { outline: none; }
+
+.fridge {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0 auto;
+  overflow: hidden;
+  perspective: 1600px;
+  background: #DCE6EB;
+}
+
+/* ── 공통 버튼과 입력창 ── */
+.big {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 60px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: #FFFFFF;
+  font-size: 20px;
+  font-weight: 700;
+}
+.big.soft { background: #DFE8EC; color: var(--ink); }
+.big.wait { background: #DCE4E8; color: var(--sub); }
+.mid {
+  width: 100%;
+  min-height: 54px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: #FFFFFF;
+  font-size: 18px;
+  font-weight: 700;
+}
+.mid:disabled { border-color: var(--line); color: var(--sub); }
+.quiet { min-height: 48px; padding: 0 12px; font-size: 17px; font-weight: 600; }
+.field {
+  width: 100%;
+  min-width: 0;
+  height: 54px;
+  padding: 0 16px;
+  border: 1.5px solid var(--edge);
+  border-radius: 12px;
+  background: #FFFFFF;
+  font-size: 19px;
+  font-weight: 500;
+}
+.field::placeholder { color: #5F737D; font-weight: 400; opacity: 1; }
+.problem { margin-top: 8px; font-size: 16px; font-weight: 600; color: var(--danger); }
+.small { font-size: 16px; color: var(--sub); }
+
+/* ── 냉장고 안쪽 ── */
+.inside { position: absolute; inset: 0; visibility: hidden; transition: visibility 0s .5s; }
+.open .inside { visibility: visible; transition: none; }
+.wall {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden auto;
+  background: radial-gradient(130% 420px at 50% 0, #FFFFFF 0%, #F3F7F9 60%, #E9F0F3 100%) #E9F0F3;
+  box-shadow: inset 14px 0 18px -16px rgba(40, 70, 85, .55), inset -14px 0 18px -16px rgba(40, 70, 85, .55);
+}
+.wall > * { flex: none; }
+.lamp {
+  height: 10px;
+  margin: 0 72px;
+  border-radius: 0 0 8px 8px;
+  background: #FFFFFF;
+  box-shadow: 0 0 36px 16px #FFFFFF, 0 1px 0 #C9D8DF;
+}
+.bar { display: flex; justify-content: space-between; align-items: center; padding: 14px 12px 6px; }
+.floor { flex: 1 0 calc(112px + var(--safe)) !important; background: #CFDFEA; }
+.ledge {
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(100px + var(--safe));
+  background: #F3F7F9;
+  border-top: 1px solid #BFD0D8;
+}
+.dark {
+  position: absolute;
+  inset: 0;
+  background: #1B2930;
+  opacity: .55;
+  pointer-events: none;
+  transition: opacity .35s ease .1s;
+}
+.open .dark { opacity: 0; }
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 16px 14px;
+  padding: 12px 6px 12px 16px;
+  border: 1px solid #A9BDC6;
+  border-radius: 12px;
+  background: #FFFFFF;
+}
+.notice div { flex: 1; min-width: 0; }
+.notice strong { display: block; font-size: 17px; font-weight: 700; line-height: 1.35; }
+.notice .quiet { flex: none; color: var(--link); font-weight: 700; }
+
+.empty { padding: 32px 24px 36px; text-align: center; }
+.empty h2 { font-size: 24px; font-weight: 700; }
+.empty p { margin-top: 6px; font-size: 17px; color: var(--sub); }
+
+.zone {
+  --x: -16px; --top: 74px; --h: 7px; --z: 0; --glass: #C4DAE2; --hi: #FFFFFF; --lo: #93B3BF; --r: 2px; --gap: 15px;
+  padding: 6px 16px;
+}
+.zone-door {
+  --x: -6px; --top: 56px; --h: 24px; --z: 1; --glass: #FFFFFF; --lo: #A9C0CA; --r: 6px; --gap: 16px;
+  margin-top: 6px; padding: 16px 16px 6px; background: #F8FBFC;
+}
+.zone-veg {
+  --x: -12px; --glass: #C3DBCF; --hi: #F2FAF6; --lo: #94B7A6;
+  margin: 14px 10px 0; padding: 14px 12px 4px; background: #DDEBE4; border: 2px solid #A9C6B8; border-radius: 14px;
+}
+.zone-frz {
+  --glass: #EAF3F9; --lo: #8FAEC4;
+  margin-top: 18px; padding: 16px 16px 6px; background: #CFDFEA;
+}
+.zone h2 { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; font-size: 20px; font-weight: 700; }
+.zone h2 span { font-size: 16px; font-weight: 500; color: var(--sub); }
+.shelf { position: relative; min-height: 92px; margin-bottom: 14px; }
+.shelf::before {
+  content: '';
+  position: absolute;
+  z-index: var(--z);
+  inset: var(--top) var(--x) auto;
+  height: var(--h);
+  background: var(--glass);
+  border-top: 2px solid var(--hi);
+  border-bottom: 2px solid var(--lo);
+  border-radius: var(--r);
+  box-shadow: 0 8px 12px -6px rgba(40, 70, 85, .28);
+  pointer-events: none;
+}
+.shelf ul { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; list-style: none; }
+
+.food { display: flex; flex-direction: column; align-items: center; width: 100%; min-width: 0; border-radius: 10px; }
+.food svg { display: block; margin-top: 8px; }
+.food-name {
+  max-width: 100%;
+  margin-top: var(--gap);
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.food.over svg { filter: grayscale(1); opacity: .55; }
+.food .left { margin-top: 3px; }
+.food.fresh svg { animation: put .42s cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes put { from { transform: translateY(-26px); opacity: 0; } }
+
+.left {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.left.over { background: #CBD3D7; color: #36444B; }
+.left.red { background: #C3261D; color: #FFFFFF; }
+.left.orange { background: #FF9A3D; color: #331A00; }
+.left.yellow { background: #FFE07A; color: #3D3000; }
+.left.calm { color: var(--sub); }
+
+/* ── 닫힌 문 ── */
+.door {
+  position: absolute;
+  inset: 0;
+  background: var(--door);
+  transform-origin: 0 50%;
+  transition: transform .5s cubic-bezier(.3, .6, .3, 1), visibility 0s;
+  box-shadow: inset -3px 0 0 rgba(255, 255, 255, .28), inset 3px 0 0 rgba(23, 36, 43, .10);
+}
+.open .door {
+  visibility: hidden;
+  transform: rotateY(-104deg);
+  transition: transform .5s cubic-bezier(.45, .05, .35, 1), visibility 0s .5s;
+}
+.quick .door, .quick .inside, .quick .dark { transition: none !important; }
+
+.door-name { position: absolute; left: 28px; top: clamp(28px, 6.1vh, 52px); }
+.app-name { font-size: 30px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
+.door-date { margin-top: 6px; font-size: 18px; font-weight: 500; }
+
+.memo {
+  position: absolute;
+  left: 24px;
+  right: 100px;
+  top: clamp(132px, 20.8vh, 176px);
+  padding: 38px 20px 18px;
+  border-radius: 3px;
+  background: #FFFFFF;
+  transform: rotate(-1.2deg);
+  box-shadow: 0 12px 20px -8px rgba(23, 36, 43, .38), 0 1px 2px rgba(23, 36, 43, .18);
+}
+.memo::before {
+  content: '';
+  position: absolute;
+  left: calc(50% - 16px);
+  top: -12px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 4px 5px rgba(23, 36, 43, .35), inset 3px 3px 0 rgba(255, 255, 255, .16);
+}
+.memo h1 { margin-bottom: 6px; font-size: 22px; font-weight: 700; line-height: 1.3; }
+.memo-food { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.memo-food svg { flex: none; display: block; }
+.memo-food div { min-width: 0; }
+.memo-food strong { display: block; overflow: hidden; font-size: 19px; font-weight: 600; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.memo-food .left { margin-top: 3px; padding: 1px 8px; }
+.memo-more { padding-top: 10px; border-top: 1px solid var(--line); }
+.memo form, .memo .stack { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.memo .big { min-height: 54px; font-size: 18px; }
+.memo .field { text-transform: uppercase; }
+.memo .field::placeholder { text-transform: none; }
+
+.handle {
+  position: absolute;
+  right: 8px;
+  top: clamp(180px, 29.8vh, 252px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 76px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.bar-grip {
+  width: 28px;
+  height: min(240px, 30vh);
+  border-radius: 14px;
+  background: var(--grip);
+  box-shadow: 5px 8px 12px -3px rgba(23, 36, 43, .42), inset 3px 0 0 rgba(255, 255, 255, .18);
+}
+.handle:disabled .handle-word { visibility: hidden; }
+
+.add { position: absolute; left: 20px; right: 20px; bottom: calc(20px + var(--safe)); z-index: 3; width: auto; }
+
+.toast {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: calc(108px + var(--safe));
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 56px;
+  padding: 8px 6px 8px 18px;
+  border: 1px solid #A9BDC6;
+  border-radius: 12px;
+  background: #FFFFFF;
+  box-shadow: 0 10px 20px -8px rgba(23, 36, 43, .4);
+  font-size: 17px;
+  font-weight: 500;
+}
+.toast .quiet { flex: none; color: var(--link); font-weight: 700; }
+
+/* ── 음식 하나를 눌렀을 때 ── */
+.cover {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background: rgba(23, 36, 43, .5);
+  animation: fade .18s ease both;
+}
+.cover-gap { flex: 1; }
+.sheet {
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 24px 20px calc(20px + var(--safe));
+  border-radius: 20px 20px 0 0;
+  background: #FFFFFF;
+  animation: rise .24s cubic-bezier(.2, .8, .3, 1) both;
+}
+.sheet-top { display: flex; align-items: center; gap: 16px; }
+.sheet-top svg { flex: none; }
+.sheet-top div { min-width: 0; }
+.sheet-top h2 { font-size: 24px; font-weight: 700; line-height: 1.25; }
+.sheet-top p { margin: 4px 0 6px; font-size: 17px; color: var(--sub); }
+.sheet-top .left { padding: 2px 10px; font-size: 17px; }
+.sheet-top .left.calm { padding-left: 0; }
+.sheet-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 22px; }
+.sheet .steps { margin: 12px 0 0; font-size: 18px; color: var(--ink); }
+.sheet-buttons .big { font-size: 19px; }
+.sheet-buttons .mid { min-height: 52px; border-color: #8FA4AE; border-radius: 14px; font-weight: 600; }
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { transform: translateY(40px); } }
+
+/* ── 음식 넣기, 설정 ── */
+.page {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  background: #FFFFFF;
+  animation: rise .22s cubic-bezier(.2, .8, .3, 1) both, fade .16s ease both;
+}
+.page-top { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 14px 8px 4px 20px; }
+.page-top h1 { font-size: 24px; font-weight: 700; }
+.page-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 18px; overflow-y: auto; padding: 6px 20px 12px; }
+.page-end { flex: none; padding: 10px 20px calc(20px + var(--safe)); border-top: 1px solid var(--line); }
+.page-body > * { flex: none; }
+.label { display: flex; flex-direction: column; gap: 6px; font-size: 17px; font-weight: 700; }
+legend { padding: 0; margin-bottom: 6px; font-size: 17px; font-weight: 700; }
+.off { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.pick { position: relative; display: block; cursor: pointer; }
+.pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.pick span { pointer-events: none; }
+.pick input:focus-visible + span { outline: 3px solid var(--link); outline-offset: 2px; }
+
+.kinds { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.kinds span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 76px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: #FFFFFF;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -.03em;
+  white-space: nowrap;
+}
+.kinds input:checked + span { border-color: var(--ink); background: #E4ECF0; }
+
+.places { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: #E4ECF0; }
+.places span { display: flex; align-items: center; justify-content: center; height: 48px; border-radius: 9px; font-size: 16px; font-weight: 600; white-space: nowrap; }
+.places input:checked + span { background: var(--ink); color: #FFFFFF; }
+
+.names { display: flex; gap: 20px; margin-bottom: 2px; }
+.names span { display: flex; align-items: center; gap: 8px; height: 48px; font-size: 17px; font-weight: 500; }
+.names span::before { content: ''; box-sizing: border-box; width: 22px; height: 22px; border: 2px solid var(--edge); border-radius: 50%; background: #FFFFFF; }
+.names input:checked + span { font-weight: 700; }
+.names input:checked + span::before { border: 7px solid var(--ink); }
+
+.quick-days { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.quick-days button { height: 48px; border: 1px solid #8FA4AE; border-radius: 12px; background: #FFFFFF; font-size: 16px; font-weight: 600; }
+.date-text { margin-top: 10px; min-height: 26px; font-size: 18px; font-weight: 700; }
+
+.settings { gap: 28px; padding: 8px 20px calc(28px + var(--safe)); }
+.settings h2 { font-size: 19px; font-weight: 700; }
+.settings h2 + .small { margin: 4px 0 8px; }
+.line { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px; border-bottom: 1px solid var(--line); }
+.line > span { min-width: 0; font-size: 17px; font-weight: 500; }
+.line .quiet { flex: none; padding: 0 8px; color: var(--danger); }
+.line .quiet.link { color: var(--link); }
+.side { display: flex; gap: 8px; margin-top: 12px; }
+.side .field { flex: 1; font-size: 18px; }
+.side .mid { flex: none; width: 84px; border: 0; background: var(--ink); color: #FFFFFF; }
+.steps { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 12px; padding-left: 24px; font-size: 16px; color: var(--sub); }
+.sender { display: flex; flex-direction: column; gap: 8px; }
+.sender .field { font-size: 18px; }
+.result { padding: 14px 16px; border-radius: 12px; background: #E9F0F3; }
+.result strong { display: block; font-size: 17px; font-weight: 700; }
+.result p { margin-top: 2px; font-size: 16px; color: var(--sub); }
+.result .problem { margin-top: 6px; color: var(--danger); }
+.settings .result + .mid { margin-top: 12px; }
+.code { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 60px; padding: 6px 8px 6px 16px; border: 1px solid #8FA4AE; border-radius: 12px; }
+.code strong { font-size: 22px; font-weight: 700; letter-spacing: .06em; white-space: nowrap; }
+.code .quiet { padding: 0 10px; color: var(--link); font-weight: 700; }
+
+@media (max-width: 359px) {
+  .names { gap: 12px; }
+  .kinds span, .places span, .quick-days button { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* 체험판: 스크롤 막대를 숨기고, Gmail 연결은 바꿀 수 없게 한다. */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }
+.wall, .page-body, .sheet { overscroll-behavior: contain; }
+.line .quiet.link { display: none; }
+.fridge { max-width: none; }
+</style>
+</head>
+<body>
+<div class="fridge" id="fridge">
+
+  <!-- 냉장고 안쪽 -->
+  <main class="inside" id="inside" aria-label="냉장고 안">
+    <div class="wall">
+      <div class="lamp"></div>
+      <header class="bar">
+        <button type="button" class="quiet" id="closeDoor">문 닫기</button>
+        <button type="button" class="quiet" id="openSettings">설정</button>
+      </header>
+      <div id="notice"></div>
+      <div id="zones" class="zones"></div>
+      <div class="floor"></div>
+    </div>
+    <div class="ledge"></div>
+    <div class="dark"></div>
+  </main>
+
+  <!-- 닫힌 문 -->
+  <section class="door" id="door" aria-label="냉장고 문">
+    <div class="door-name">
+      <p class="app-name">먼저 먹자</p>
+      <p class="door-date" id="doorDate"></p>
+    </div>
+    <div class="memo" id="memo"></div>
+    <button type="button" class="handle" id="openDoor"><span class="bar-grip" aria-hidden="true"></span><span class="handle-word">열기</span></button>
+  </section>
+
+  <button type="button" class="add big" id="add" hidden>
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="M10 2v16M2 10h16" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"></path></svg>
+    음식 넣기
+  </button>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+</div>
+
+<script>
+(() => {
+  // ../meonjeo-meokja/shared/food.js
+  var KINDS = [
+    { name: "유제품", zone: "shelf" },
+    { name: "채소", zone: "veg" },
+    { name: "과일", zone: "veg" },
+    { name: "고기", zone: "shelf" },
+    { name: "생선", zone: "shelf" },
+    { name: "반찬", zone: "shelf" },
+    { name: "음료", zone: "door" },
+    { name: "소스", zone: "door" },
+    { name: "기타", zone: "shelf" }
+  ];
+  var FISH = /생선|고등어|갈치|연어|참치|삼치|꽁치|조기|굴비|명태|동태|코다리|황태|대구|광어|우럭|도미|장어|멸치|임연수|가자미|아귀|오징어|낙지|문어|주꾸미|쭈꾸미|새우|꽃게|조개|전복|홍합|바지락|어묵|명란|해물|해산물/;
+  var kindNow = ({ kind, name }) => kind === "고기·생선" ? FISH.test(name) ? "생선" : "고기" : kind;
+  var ZONES = [
+    { id: "shelf", name: "냉장실 선반", short: "냉장실" },
+    { id: "door", name: "문 선반", short: "문 선반" },
+    { id: "veg", name: "야채칸", short: "야채칸" },
+    { id: "frz", name: "냉동실", short: "냉동실" }
+  ];
+  var LABELS = ["소비기한", "유통기한"];
+  var zoneName = (id) => ZONES.find((z) => z.id === id)?.name ?? "";
+  var DAY = 24 * 60 * 60 * 1e3;
+  var KOREA = 9 * 60 * 60 * 1e3;
+  var toMs = (date) => Date.parse(`${date}T00:00:00Z`);
+  var today = (now = Date.now()) => new Date(now + KOREA).toISOString().slice(0, 10);
+  var daysLeft = (date, base = today()) => Math.round((toMs(date) - toMs(base)) / DAY);
+  var addDays = (date, n) => new Date(toMs(date) + n * DAY).toISOString().slice(0, 10);
+  function isDate(text) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+    const ms = toMs(text);
+    return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === text;
+  }
+  function prettyDate(date, withYear = false) {
+    const [y, m, d] = date.split("-").map(Number);
+    return `${withYear ? `${y}년 ` : ""}${m}월 ${d}일`;
+  }
+  var leftText = (left) => left < 0 ? "날짜 지남" : left === 0 ? "오늘까지" : `${left}일 남음`;
+  var tone = (left) => left < 0 ? "over" : left <= 1 ? "red" : left <= 3 ? "orange" : left <= 7 ? "yellow" : "calm";
+  var byDate = (a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name, "ko");
+  var digitsOf = (raw) => String(raw ?? "").replace(/\D/g, "");
+  var real = (text) => isDate(text) ? text : null;
+  function parseTyped(raw, base = today()) {
+    const s = digitsOf(raw);
+    if (s.length === 8) return real(`${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6)}`);
+    if (s.length === 6) return s.startsWith("20") ? null : real(`20${s.slice(0, 2)}-${s.slice(2, 4)}-${s.slice(4)}`);
+    if (s.length !== 4) return null;
+    const year = Number(base.slice(0, 4));
+    for (const y of [year - 1, year, year + 1]) {
+      const date = real(`${y}-${s.slice(0, 2)}-${s.slice(2)}`);
+      if (date && daysLeft(date, base) >= -30) return date;
+    }
+    return null;
+  }
+  function typedWrong(raw, base = today()) {
+    const s = digitsOf(raw);
+    if (s.length === 8) return parseTyped(s, base) === null;
+    return (s.length === 4 || s.length === 6) && !s.startsWith("20") && parseTyped(s, base) === null;
+  }
+  function toTyped(date, base = today()) {
+    const full = date.replaceAll("-", "");
+    return parseTyped(full.slice(4), base) === date ? full.slice(4) : full;
+  }
+
+  // demo/fake-server.js
+  var T = today();
+  var foods = [
+    ["콩나물무침", "반찬", "shelf", -2],
+    ["우유", "유제품", "shelf", 1, "유통기한"],
+    ["돼지고기", "고기", "shelf", 3],
+    ["두부", "기타", "shelf", 4],
+    ["요거트", "유제품", "shelf", 7],
+    ["달걀", "기타", "shelf", 16],
+    ["오렌지주스", "음료", "door", 6],
+    ["케첩", "소스", "door", 68],
+    ["시금치", "채소", "veg", 2],
+    ["딸기", "과일", "veg", 4],
+    ["사과", "과일", "veg", 10],
+    ["고등어", "생선", "frz", 27]
+  ].map(([name, kind, zone, left, label = "소비기한"], i) => ({ id: `sample-food-${i}`, name, kind, zone, label, date: addDays(T, left) }));
+  var eight = Date.parse(`${T}T08:00:00+09:00`);
+  var fridge = {
+    code: "K7M4-2QXD",
+    foods,
+    emails: ["mom@example.com", "dad@example.com"],
+    sender: "me@example.com",
+    last: { kind: "daily", at: eight > Date.now() ? eight - 864e5 : eight, subject: "우유, 내일까지예요 (외 2개)", sent: ["mom@example.com", "dad@example.com"], failed: [] }
+  };
+  var tell = (message) => {
+    if (parent !== window) parent.postMessage({ from: "meonjeo-demo", ...message }, "*");
+  };
+  var memory = /* @__PURE__ */ new Map([["code", fridge.code], ["fridge", JSON.stringify(fridge)], ["homeTip", "done"]]);
+  Object.defineProperty(window, "localStorage", {
+    configurable: true,
+    value: { getItem: (k) => memory.get(k) ?? null, setItem: (k, v) => memory.set(k, String(v)), removeItem: (k) => memory.delete(k) }
+  });
+  var page = null;
+  Object.defineProperty(history, "state", { configurable: true, get: () => page });
+  history.pushState = (state) => {
+    page = state;
+  };
+  history.back = () => {
+    page = null;
+    dispatchEvent(new PopStateEvent("popstate"));
+  };
+  var say = (status, data) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
+  var real2 = window.fetch?.bind(window);
+  window.fetch = async (url, options = {}) => {
+    if (!String(url).startsWith("/api/")) return real2(url, options);
+    await new Promise((done) => setTimeout(done, 140));
+    const [thing, rawId = ""] = String(url).slice(5).split("/");
+    const id = decodeURIComponent(rawId);
+    const body = options.body ? JSON.parse(options.body) : {};
+    switch (`${options.method ?? "GET"} ${thing}`) {
+      case "GET fridge":
+        return say(200, fridge);
+      case "PUT foods": {
+        const at = fridge.foods.findIndex((food2) => food2.id === id);
+        const food = { ...body, id };
+        if (at >= 0) fridge.foods[at] = food;
+        else {
+          fridge.foods.push(food);
+          if (!id.startsWith("sample-")) tell({ did: "added", food: { name: food.name, kind: food.kind, label: food.label, left: daysLeft(food.date) } });
+        }
+        return say(200, fridge);
+      }
+      case "DELETE foods":
+        fridge.foods = fridge.foods.filter((food) => food.id !== id);
+        tell({ did: "took" });
+        return say(200, fridge);
+      case "POST emails": {
+        const email = String(body.email ?? "").trim().toLowerCase();
+        if (!/^\S+@\S+\.\S{2,}$/.test(email)) return say(400, { error: "이메일 주소를 다시 확인해 주세요." });
+        if (fridge.emails.includes(email)) return say(400, { error: "이미 있는 이메일이에요." });
+        fridge.emails.push(email);
+        return say(200, fridge);
+      }
+      case "DELETE emails":
+        fridge.emails = fridge.emails.filter((email) => email !== id);
+        return say(200, fridge);
+      case "POST test-mail":
+        return say(400, { error: "체험판이라 메일은 나가지 않아요. 실제 앱에서만 보내요." });
+      default:
+        return say(400, { error: "체험판에서는 쓸 수 없어요." });
+    }
+  };
+
+  // ../meonjeo-meokja/src/ui.js
+  function h(tag, props = {}, ...kids) {
+    const el = document.createElement(tag);
+    for (const [key, value] of Object.entries(props)) {
+      if (value === void 0 || value === null || value === false) continue;
+      if (key.startsWith("on")) el.addEventListener(key.slice(2).toLowerCase(), value);
+      else if (key === "class") el.className = value;
+      else if (key === "value") el.value = value;
+      else el.setAttribute(key, value === true ? "" : value);
+    }
+    el.append(...kids.flat().filter((kid) => kid !== void 0 && kid !== null && kid !== false));
+    return el;
+  }
+  var ART = {
+    "유제품": [["M16 24h32v38H16z", "#A9CBE2"], ["M16 24l7-12h18l7 12z", "#7FAECD"], ["M22 6h20v6H22z", "#5B8FB4"], ["M16 37h32v13H16z", "#FFFFFF"]],
+    "채소": [["M32 60C13 52 7 30 17 12c11 6 16 22 15 48z", "#5E9B5A"], ["M32 60c19-8 25-30 15-48-11 6-16 22-15 48z", "#48824A"], ["M32 58C22 44 22 20 32 4c10 16 10 40 0 54z", "#83BB74"], ["M27 48h10v14H27z", "#DDEBC8"]],
+    "과일": [["M32 22c-6-5-22-4-22 14 0 14 10 26 17 26 3 0 3-1 5-1s2 1 5 1c7 0 17-12 17-26 0-18-16-19-22-14z", "#D65A50"], ["M30 21c0-6 1-11 4-15l3 2c-3 4-3.5 8-3.5 13z", "#6B4A32"], ["M36 14c3-7 10-8 15-6-2 6-8 10-15 6z", "#6DA35E"], ["M16 37c0-6 3-9 8-9v4c-3 0-4 2-4 5z", "#F2A79E"]],
+    "고기": [["M4 55h56l-3 7H7z", "#AEBFC8"], ["M7 42C3 28 14 15 31 15c14 0 27 5 27 17 0 11-9 13-16 15-7 2-8 9-18 9-9 0-14-6-17-14z", "#F4D3C6"], ["M12 40c-3-11 6-20 19-20 12 0 22 4 22 12 0 8-7 8-13 10-7 2-9 9-16 9-6 0-10-5-12-11z", "#CB544E"], ["M22 33a6 6 0 1 0 12 0 6 6 0 1 0-12 0z", "#FFF4EA"]],
+    "생선": [["M4 55h56l-3 7H7z", "#AEBFC8"], ["M6 38c8-14 26-18 40-4l12-9v26l-12-9C32 56 14 52 6 38z", "#6F95AD"], ["M6 38c8 14 26 18 40 4-14 2-28 1-40-4z", "#C5D9E4"], ["M16 34a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0z", "#17242B"]],
+    "반찬": [["M8 32h48l-4 30H12z", "#C3DAE1"], ["M11.5 42h41L50 60H14z", "#D9793F"], ["M5 23h54v9H5z", "#4A7D8B"], ["M24 18h16v5H24z", "#4A7D8B"]],
+    "음료": [["M26 11h12v7c7 4 9 9 9 16v28H17V34c0-7 2-12 9-16z", "#F0A63A"], ["M26 4h12v7H26z", "#3F6F9A"], ["M17 38h30v13H17z", "#FFFFFF"], ["M22 42h20v5H22z", "#F0A63A"]],
+    "소스": [["M20 21h24c3 4 4 8 4 14v27H16V35c0-6 1-10 4-14z", "#B5473D"], ["M22 14h20v7H22z", "#7E2B25"], ["M29 4h6l2 10H27z", "#CDBFA5"], ["M20 38h24v14H20z", "#FBE9D8"]],
+    "기타": [["M9 26h46v36H9z", "#CBAA7E"], ["M9 26l7-11h32l7 11z", "#AE8A5E"], ["M28 15h8v24h-8z", "#EBDCC2"]]
+  };
+  var SVG = "http://www.w3.org/2000/svg";
+  function art(kind, size) {
+    const svg = document.createElementNS(SVG, "svg");
+    svg.setAttribute("viewBox", "0 0 64 64");
+    svg.setAttribute("width", size);
+    svg.setAttribute("height", size);
+    svg.setAttribute("aria-hidden", "true");
+    for (const [d, fill] of ART[kind] ?? ART["기타"]) {
+      const path = document.createElementNS(SVG, "path");
+      path.setAttribute("d", d);
+      path.setAttribute("fill", fill);
+      svg.append(path);
+    }
+    return svg;
+  }
+  function choices({ name, legend, hideLegend, look: look2, options, value, onPick }) {
+    const inputs = options.map(
+      (option) => h("input", { type: "radio", name, value: option.value, onChange: () => onPick(option.value) })
+    );
+    const box = h(
+      "fieldset",
+      {},
+      h("legend", { class: hideLegend ? "off" : void 0 }, legend),
+      h("div", { class: look2 }, options.map((option, i) => h("label", { class: "pick" }, inputs[i], h("span", {}, option.show))))
+    );
+    box.pick = (next) => inputs.forEach((input) => {
+      input.checked = input.value === next;
+    });
+    box.focusFirst = () => (inputs.find((input) => input.checked) ?? inputs[0]).focus();
+    box.pick(value);
+    return box;
+  }
+  var keep = {
+    get(key) {
+      try {
+        return localStorage.getItem(key);
+      } catch {
+        return null;
+      }
+    },
+    set(key, value) {
+      try {
+        if (value === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, value);
+      } catch {
+      }
+    }
+  };
+
+  // ../meonjeo-meokja/src/main.js
+  var $ = (id) => document.getElementById(id);
+  var fridgeEl = $("fridge");
+  var doorEl = $("door");
+  var insideEl = $("inside");
+  var addEl = $("add");
+  var toastEl = $("toast");
+  var topColor = document.querySelector('meta[name="theme-color"]');
+  var calm = matchMedia("(prefers-reduced-motion: reduce)");
+  var onPhone = matchMedia("(pointer: coarse)");
+  var inKakao = /KAKAOTALK/i.test(navigator.userAgent);
+  var app = {
+    code: keep.get("code") ?? "",
+    fridge: null,
+    // 서버에서 받은 냉장고: { code, foods, emails, sender, last }
+    gate: "wait",
+    // 아직 안 들어왔을 때 문에 붙는 메모: wait, make, made, join, lost
+    gateProblem: "",
+    open: false,
+    layer: null,
+    fresh: "",
+    drawnOn: "",
+    tipLater: false
+  };
+  try {
+    if (app.code) app.fridge = JSON.parse(keep.get("fridge"));
+    app.fridge?.foods.forEach((food) => {
+      food.kind = kindNow(food);
+    });
+  } catch {
+    app.fridge = null;
+  }
+  var CallError = class extends Error {
+    constructor(message, status) {
+      super(message);
+      this.status = status;
+    }
+  };
+  async function call(method, path, body) {
+    let res;
+    try {
+      res = await fetch(`/api/${path}`, {
+        method,
+        headers: { "content-type": "application/json", "x-fridge-code": app.code },
+        body: body ? JSON.stringify(body) : void 0,
+        signal: AbortSignal.timeout(28e3)
+      });
+    } catch {
+      throw new CallError("인터넷 연결을 확인해 주세요.", 0);
+    }
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data) throw new CallError(data?.error ?? "서버가 아직 준비되지 않았어요. 조금 뒤에 다시 해주세요.", res.status);
+    return data;
+  }
+  var line = Promise.resolve();
+  function inOrder(job) {
+    const mine = line.then(job);
+    line = mine.catch(() => {
+    });
+    return mine;
+  }
+  function take(fridge3) {
+    app.fridge = fridge3;
+    app.code = fridge3.code;
+    keep.set("code", fridge3.code);
+    keep.set("fridge", JSON.stringify(fridge3));
+    render();
+  }
+  async function refresh() {
+    if (!app.fridge) return;
+    try {
+      const next = await inOrder(() => call("GET", "fridge"));
+      if (JSON.stringify(next) !== JSON.stringify(app.fridge) || app.drawnOn !== today()) take(next);
+    } catch (error) {
+      if (error.status === 403 || error.status === 404) leave();
+    }
+  }
+  function leave() {
+    app.fridge = null;
+    app.code = "";
+    keep.set("code", null);
+    keep.set("fridge", null);
+    dropLayer();
+    setOpen(false);
+    knock();
+  }
+  function setOpen(open, quick = false) {
+    app.open = open;
+    fridgeEl.classList.toggle("quick", quick);
+    fridgeEl.classList.toggle("open", open);
+    if (quick) setTimeout(() => fridgeEl.classList.remove("quick"), 60);
+    topColor.content = open ? "#FFFFFF" : getComputedStyle(document.documentElement).getPropertyValue("--door").trim();
+    if (open) keep.set("openedOn", today());
+    setReach();
+  }
+  function setReach() {
+    const covered = Boolean(app.layer);
+    doorEl.inert = covered || app.open;
+    insideEl.inert = covered || !app.open;
+    addEl.inert = covered;
+  }
+  async function knock() {
+    app.gate = "wait";
+    render();
+    try {
+      const { made, fridge: fridge3 } = await call("GET", "door");
+      if (fridge3) {
+        app.gate = "";
+        take(fridge3);
+        setTimeout(() => setOpen(true), 250);
+        return;
+      }
+      app.gate = made ? "join" : "make";
+    } catch (error) {
+      app.gate = "lost";
+      app.gateProblem = error.message;
+    }
+    render();
+  }
+  async function enter(code) {
+    app.code = code;
+    try {
+      take(await call("GET", "fridge"));
+      setTimeout(() => setOpen(true), 250);
+    } catch (error) {
+      app.code = "";
+      if (error.status === 403) {
+        app.gate = "join";
+        app.gateProblem = error.message;
+        render();
+      } else if (error.status === 404) knock();
+      else {
+        app.gate = "lost";
+        app.gateProblem = error.message;
+        render();
+      }
+    }
+  }
+  function gateMemo() {
+    const problem = app.gateProblem && h("p", { class: "problem", role: "alert" }, app.gateProblem);
+    app.gateProblem = "";
+    if (app.gate === "make") {
+      return [
+        h("h1", {}, "우리 집 냉장고를 만들어요"),
+        h("p", { class: "small" }, "처음 한 명만 누르면 돼요. 가족은 초대 링크로 들어와요."),
+        problem,
+        h("div", { class: "stack" }, h("button", {
+          type: "button",
+          class: "big",
+          onClick: async (event) => {
+            event.currentTarget.disabled = true;
+            try {
+              app.gate = "made";
+              take(await call("POST", "fridge", {}));
+            } catch (error) {
+              app.gate = error.status === 409 ? "join" : "make";
+              app.gateProblem = error.message;
+              render();
+            }
+          }
+        }, "냉장고 만들기"))
+      ];
+    }
+    if (app.gate === "join") {
+      const input = h("input", {
+        class: "field",
+        type: "text",
+        "aria-label": "초대 코드",
+        placeholder: "코드 8자리",
+        maxlength: 12,
+        autocomplete: "off",
+        autocapitalize: "characters",
+        spellcheck: "false",
+        enterkeyhint: "go"
+      });
+      const button = h("button", { type: "submit", class: "big" }, "들어가기");
+      return [
+        h("h1", {}, "초대 코드를 넣어주세요"),
+        h("p", { class: "small" }, "가족이 보낸 메시지나 설정 화면에 있어요."),
+        h("form", {
+          onSubmit: (event) => {
+            event.preventDefault();
+            if (!input.value.trim()) return input.focus();
+            button.disabled = true;
+            button.textContent = "확인하고 있어요";
+            enter(input.value.trim());
+          }
+        }, input, button),
+        problem
+      ];
+    }
+    if (app.gate === "lost") {
+      return [
+        h("h1", {}, "냉장고에 연결하지 못했어요"),
+        problem,
+        h("div", { class: "stack" }, h("button", { type: "button", class: "big", onClick: start }, "다시 해보기"))
+      ];
+    }
+    return [h("h1", {}, "냉장고를 찾고 있어요")];
+  }
+  function madeMemo() {
+    return [
+      h("h1", {}, "냉장고가 생겼어요"),
+      h("p", { class: "small" }, "가족에게 초대 링크를 보내주세요. 설정에서 다시 볼 수 있어요."),
+      h(
+        "div",
+        { class: "stack" },
+        h("div", { class: "code" }, h("strong", {}, app.fridge.code)),
+        inviteButton("mid"),
+        h("button", { type: "button", class: "big", onClick: () => {
+          app.gate = "";
+          render();
+          setOpen(true);
+        } }, "냉장고 열기")
+      )
+    ];
+  }
+  function foodMemo() {
+    const { foods: foods2 } = app.fridge;
+    const soon = foods2.filter((f) => {
+      const left = daysLeft(f.date);
+      return left >= 0 && left <= 3;
+    }).sort(byDate);
+    return [
+      h("h1", {}, soon.length ? "먼저 먹어요" : foods2.length ? "급한 음식이 없어요" : "냉장고가 비어 있어요"),
+      soon.slice(0, 3).map((food) => h("div", { class: "memo-food" }, art(food.kind, 44), h("div", {}, h("strong", {}, food.name), leftTag(food)))),
+      soon.length > 3 && h("p", { class: "small memo-more" }, `외 ${soon.length - 3}개 더 있어요`),
+      !soon.length && h("p", { class: "small" }, foods2.length ? "3일 안에 먹어야 할 음식이 생기면 여기 적어둘게요." : "아래 버튼을 눌러 첫 음식을 넣어보세요.")
+    ];
+  }
+  var leftTag = (food) => {
+    const left = daysLeft(food.date);
+    return h("span", { class: `left ${tone(left)}` }, leftText(left));
+  };
+  function renderDoor() {
+    $("doorDate").textContent = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", weekday: "long" }).format();
+    const joined = Boolean(app.fridge) && app.gate !== "made";
+    const memo = (joined ? foodMemo() : app.fridge ? madeMemo() : gateMemo()).flat().filter(Boolean);
+    $("memo").replaceChildren(...memo);
+    $("openDoor").disabled = !joined;
+    addEl.hidden = !joined;
+  }
+  function renderInside() {
+    const { foods: foods2, emails, sender, last } = app.fridge ?? { foods: [], emails: [] };
+    const missed = last?.kind === "daily" && (last.why || last.failed.length);
+    $("notice").replaceChildren(
+      ...app.fridge && (!emails.length || !sender) ? [notice("알림 메일이 아직 꺼져 있어요", "받을 이메일과 보내는 Gmail을 넣으면 켜져요.", "설정하기", openSettings)] : missed ? [notice("지난 알림 메일을 다 못 보냈어요", "설정에서 이유를 볼 수 있어요.", "확인하기", openSettings)] : app.fridge && wantsHomeTip() ? [notice("홈 화면에 추가해 두세요", "다음부터 앱처럼 바로 열려요.", installPrompt ? "추가하기" : "방법 보기", addToHome)] : []
+    );
+    const sorted = [...foods2].sort(byDate);
+    $("zones").replaceChildren(
+      ...foods2.length ? [] : [h("div", { class: "empty" }, h("h2", {}, "첫 음식을 넣어보세요"), h("p", {}, "아래 버튼을 누르면 돼요"))],
+      ...ZONES.map(({ id, name }) => {
+        const mine = sorted.filter((food) => food.zone === id);
+        const rows = [];
+        for (let i = 0; i === 0 || i < mine.length; i += 3) rows.push(mine.slice(i, i + 3));
+        return h(
+          "section",
+          { class: `zone zone-${id}`, "aria-label": name },
+          h("h2", {}, name, mine.length > 0 && h("span", {}, `${mine.length}개`)),
+          rows.map((row) => h("div", { class: "shelf" }, h("ul", {}, row.map((food) => h("li", {}, foodButton(food))))))
+        );
+      })
+    );
+  }
+  var notice = (title, text, action, onClick) => h(
+    "div",
+    { class: "notice" },
+    h("div", {}, h("strong", {}, title), h("p", { class: "small" }, text)),
+    h("button", { type: "button", class: "quiet", onClick }, action)
+  );
+  function foodButton(food) {
+    const left = daysLeft(food.date);
+    const classes = ["food", left < 0 && "over", app.fresh === food.id && "fresh"].filter(Boolean).join(" ");
+    return h(
+      "button",
+      { type: "button", class: classes, "data-id": food.id, onClick: () => openFood(food) },
+      art(food.kind, 68),
+      h("span", { class: "food-name" }, food.name),
+      leftTag(food)
+    );
+  }
+  function render() {
+    app.drawnOn = today();
+    renderDoor();
+    renderInside();
+  }
+  function showLayer(el) {
+    hush();
+    const opener = app.layer?.opener ?? document.activeElement;
+    app.layer?.el.remove();
+    app.layer = { el, opener };
+    fridgeEl.append(el);
+    setReach();
+    if (!history.state?.layer) history.pushState({ layer: true }, "");
+    (el.querySelector("[data-first]") ?? el.querySelector("h1, h2"))?.focus();
+  }
+  function dropLayer() {
+    const { el, opener } = app.layer ?? {};
+    if (!el) return;
+    el.remove();
+    app.layer = null;
+    setReach();
+    const back = opener?.dataset?.id ? document.querySelector(`[data-id="${CSS.escape(opener.dataset.id)}"]`) : opener;
+    if (back?.isConnected) back.focus({ preventScroll: true });
+  }
+  function closeLayer() {
+    if (!app.layer) return;
+    if (history.state?.layer) history.back();
+    dropLayer();
+  }
+  addEventListener("popstate", dropLayer);
+  addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeLayer();
+  });
+  var pageTop = (title) => h("div", { class: "page-top" }, h("h1", { tabindex: -1 }, title), h("button", { type: "button", class: "quiet", onClick: closeLayer }, "닫기"));
+  var toastTimer;
+  function say2(text, undo) {
+    clearTimeout(toastTimer);
+    toastEl.replaceChildren(
+      h("span", {}, text),
+      ...undo ? [h("button", { type: "button", class: "quiet", onClick: () => {
+        hush();
+        undo();
+      } }, "되돌리기")] : []
+    );
+    toastEl.hidden = false;
+    toastTimer = setTimeout(hush, 5e3);
+  }
+  function hush() {
+    clearTimeout(toastTimer);
+    toastEl.hidden = true;
+  }
+  function openFood(food) {
+    showLayer(h(
+      "div",
+      { class: "cover" },
+      h("div", { class: "cover-gap", onClick: closeLayer }),
+      h(
+        "div",
+        { class: "sheet", role: "dialog", "aria-modal": "true", "aria-label": food.name },
+        h(
+          "div",
+          { class: "sheet-top" },
+          art(food.kind, 76),
+          h("div", {}, h("h2", { tabindex: -1 }, food.name), h("p", {}, `${food.label} ${prettyDate(food.date)} · ${zoneName(food.zone)}`), leftTag(food))
+        ),
+        h(
+          "div",
+          { class: "sheet-buttons" },
+          h("button", { type: "button", class: "big", onClick: () => takeOut(food, "다 먹었어요") }, "다 먹었어요"),
+          h("button", { type: "button", class: "big soft", onClick: () => takeOut(food, "버렸어요") }, "버렸어요"),
+          h("button", { type: "button", class: "mid", onClick: () => openForm(food) }, "수정"),
+          h("button", { type: "button", class: "mid", onClick: closeLayer }, "닫기")
+        )
+      )
+    ));
+  }
+  async function takeOut(food, word) {
+    closeLayer();
+    app.fridge = { ...app.fridge, foods: app.fridge.foods.filter((f) => f.id !== food.id) };
+    render();
+    say2(`${food.name}, ${word}`, () => putBack(food));
+    try {
+      take(await inOrder(() => call("DELETE", `foods/${encodeURIComponent(food.id)}`)));
+    } catch (error) {
+      app.fridge = { ...app.fridge, foods: [...app.fridge.foods.filter((f) => f.id !== food.id), food] };
+      render();
+      say2(`${food.name}, 아직 못 꺼냈어요. ${error.message}`);
+    }
+  }
+  async function putBack(food) {
+    try {
+      const next = await inOrder(() => call("PUT", `foods/${encodeURIComponent(food.id)}`, food));
+      land(food.id, next);
+    } catch (error) {
+      say2(`${food.name}, 되돌리지 못했어요. ${error.message}`);
+    }
+  }
+  function land(id, next) {
+    app.fresh = id;
+    take(next);
+    app.fresh = "";
+    document.querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "center", behavior: calm.matches ? "auto" : "smooth" });
+  }
+  function openForm(food) {
+    const draft = food ? { ...food, raw: toTyped(food.date) } : { id: crypto.randomUUID(), name: "", kind: "", zone: "", label: LABELS[0], raw: "" };
+    const name = h("input", {
+      class: "field",
+      type: "text",
+      placeholder: "예: 우유",
+      value: draft.name,
+      maxlength: 40,
+      autocomplete: "off",
+      enterkeyhint: "done",
+      "data-first": !food,
+      onInput: () => {
+        draft.name = name.value;
+        sync();
+      }
+    });
+    const digits = h("input", {
+      class: "field",
+      type: "text",
+      inputmode: "numeric",
+      "aria-label": "날짜 숫자",
+      placeholder: "월·일 숫자 4개, 예: 1231",
+      value: draft.raw,
+      maxlength: 10,
+      autocomplete: "off",
+      onInput: () => {
+        draft.raw = digits.value;
+        sync();
+      }
+    });
+    const zones = choices({
+      name: "zone",
+      legend: "보관 칸",
+      look: "places",
+      value: draft.zone,
+      options: ZONES.map((z) => ({ value: z.id, show: z.short })),
+      onPick: (zone) => {
+        draft.zone = zone;
+        sync();
+      }
+    });
+    const kinds = choices({
+      name: "kind",
+      legend: "종류",
+      look: "kinds",
+      value: draft.kind,
+      options: KINDS.map((k) => ({ value: k.name, show: [art(k.name, 36), k.name] })),
+      onPick: (kind) => {
+        draft.kind = kind;
+        draft.zone = KINDS.find((k) => k.name === kind).zone;
+        zones.pick(draft.zone);
+        sync();
+      }
+    });
+    const labels = choices({
+      name: "label",
+      legend: "날짜 이름",
+      hideLegend: true,
+      look: "names",
+      value: draft.label,
+      options: LABELS.map((l) => ({ value: l, show: l })),
+      onPick: (label) => {
+        draft.label = label;
+      }
+    });
+    const dateText = h("p", { class: "date-text", role: "status" });
+    const problem = h("p", { class: "problem", role: "alert", hidden: true });
+    const save = h("button", { type: "submit", class: "big" });
+    const missing = () => !draft.name.trim() ? ["이름을 적어주세요", () => name.focus()] : !draft.kind ? ["종류를 골라주세요", () => kinds.focusFirst()] : !parseTyped(draft.raw) ? ["날짜를 넣어주세요", () => digits.focus()] : null;
+    function sync() {
+      const date = parseTyped(draft.raw);
+      dateText.textContent = date ? `${prettyDate(date, true)} · ${leftText(daysLeft(date))}` : typedWrong(draft.raw) ? "없는 날짜예요. 다시 확인해 주세요" : "";
+      const need = missing();
+      save.textContent = need ? need[0] : food ? "고친 내용 저장" : "냉장고에 넣기";
+      save.classList.toggle("wait", Boolean(need));
+    }
+    async function submit(event) {
+      event.preventDefault();
+      const need = missing();
+      if (need) return need[1]();
+      const { id, kind, zone, label } = draft;
+      const next = { id, name: draft.name.trim(), kind, zone, label, date: parseTyped(draft.raw) };
+      problem.hidden = true;
+      save.disabled = true;
+      save.textContent = food ? "저장하고 있어요" : "넣고 있어요";
+      try {
+        const fridge3 = await inOrder(() => call("PUT", `foods/${encodeURIComponent(id)}`, next));
+        closeLayer();
+        const wasClosed = !app.open;
+        if (wasClosed) setOpen(true);
+        setTimeout(() => land(id, fridge3), wasClosed && !calm.matches ? 420 : 0);
+        say2(`${next.name}, ${food ? "고쳤어요" : `${zoneName(zone)}에 넣었어요`}`);
+      } catch (error) {
+        problem.textContent = error.message;
+        problem.hidden = false;
+        save.disabled = false;
+        sync();
+      }
+    }
+    showLayer(h(
+      "form",
+      { class: "page", role: "dialog", "aria-modal": "true", "aria-label": food ? "음식 수정" : "음식 넣기", novalidate: true, onSubmit: submit },
+      pageTop(food ? "음식 수정" : "음식 넣기"),
+      h(
+        "div",
+        { class: "page-body" },
+        h("label", { class: "label" }, "이름", name),
+        h("div", {}, kinds, h("div", { style: "height:14px" }), zones),
+        h(
+          "div",
+          {},
+          labels,
+          digits,
+          h("div", { class: "quick-days" }, [["3일 뒤", 3], ["1주 뒤", 7], ["2주 뒤", 14], ["한 달 뒤", 30]].map(([text, n]) => h("button", { type: "button", onClick: () => {
+            draft.raw = toTyped(addDays(today(), n));
+            digits.value = draft.raw;
+            sync();
+          } }, text))),
+          dateText
+        )
+      ),
+      h("div", { class: "page-end" }, save, problem)
+    ));
+    sync();
+  }
+  function inviteButton(look2 = "quiet") {
+    const word = navigator.share && onPhone.matches ? "초대 링크 보내기" : "초대 링크 복사";
+    return h("button", {
+      type: "button",
+      class: look2,
+      onClick: async ({ currentTarget: button }) => {
+        const text = `우리 집 냉장고 앱이에요. 링크를 누르면 바로 들어와요.
+초대 코드: ${app.fridge.code}`;
+        const url = `${location.origin}/?code=${app.fridge.code}`;
+        if (navigator.share && onPhone.matches) {
+          try {
+            return await navigator.share({ title: "먼저 먹자", text, url });
+          } catch (error) {
+            if (error.name === "AbortError") return;
+          }
+        }
+        try {
+          await navigator.clipboard.writeText(`${text}
+${url}`);
+          button.textContent = "복사했어요";
+        } catch {
+          button.textContent = "체험판이라 복사는 안 돼요";
+        }
+        setTimeout(() => {
+          button.textContent = word;
+        }, 2500);
+      }
+    }, word);
+  }
+  var when = (at) => new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }).format(at);
+  function lastResult(last) {
+    if (!last) return h("div", { class: "result" }, h("strong", {}, "아직 보낸 메일이 없어요"));
+    const all = last.sent.length + last.failed.length;
+    const title = last.why ? "메일을 못 보냈어요" : !last.sent.length ? "메일을 못 보냈어요" : last.failed.length ? `${all}명 중 ${last.sent.length}명에게만 보냈어요` : all === 1 ? "1명에게 보냈어요" : `${all}명 모두에게 보냈어요`;
+    return h(
+      "div",
+      { class: "result" },
+      h("strong", {}, title),
+      h("p", {}, when(last.at)),
+      h("p", {}, last.subject),
+      last.why && h("p", { class: "problem" }, last.why),
+      last.failed.map(({ email, why }) => h("p", { class: "problem" }, `${email}: ${why}`))
+    );
+  }
+  function openSettings() {
+    let changingSender = false;
+    const body = h("div", { class: "page-body settings" });
+    const run = async (button, busy, job) => {
+      const spot2 = button.closest("section").querySelector(".problem[data-spot]");
+      const word = button.textContent;
+      spot2.hidden = true;
+      button.disabled = true;
+      if (busy) button.textContent = busy;
+      try {
+        take(await inOrder(job));
+        draw();
+        return true;
+      } catch (error) {
+        spot2.textContent = error.message;
+        spot2.hidden = false;
+        button.disabled = false;
+        button.textContent = word;
+        return false;
+      }
+    };
+    const spot = () => h("p", { class: "problem", role: "alert", "data-spot": true, hidden: true });
+    function draw() {
+      const { emails, sender, last } = app.fridge;
+      const email = h("input", { class: "field", type: "email", "aria-label": "추가할 이메일", placeholder: "이메일 주소", autocomplete: "email" });
+      const addEmail = h("button", { type: "submit", class: "mid" }, "추가");
+      const gmail = h("input", { class: "field", type: "email", "aria-label": "보내는 Gmail 주소", placeholder: "Gmail 주소", autocomplete: "off", value: sender });
+      const password = h("input", { class: "field", type: "password", "aria-label": "앱 비밀번호 16자리", placeholder: "앱 비밀번호 16자리", autocomplete: "off" });
+      const connectSender = h("button", { type: "submit", class: "mid" }, "연결하기");
+      const ready = emails.length > 0 && Boolean(sender);
+      body.replaceChildren(
+        h(
+          "section",
+          {},
+          h("h2", {}, "알림 받을 이메일"),
+          h("p", { class: "small" }, "7일, 3일, 1일 남은 음식이 있으면 오전 8시에 보내요."),
+          emails.map((address) => h(
+            "div",
+            { class: "line" },
+            h("span", {}, address),
+            h("button", { type: "button", class: "quiet", "aria-label": `${address} 삭제`, onClick: (e) => run(e.currentTarget, "", () => call("DELETE", `emails/${encodeURIComponent(address)}`)) }, "삭제")
+          )),
+          h("form", { class: "side", novalidate: true, onSubmit: (e) => {
+            e.preventDefault();
+            if (!email.value.trim()) return email.focus();
+            run(addEmail, "", () => call("POST", "emails", { email: email.value }));
+          } }, email, addEmail),
+          spot()
+        ),
+        h(
+          "section",
+          {},
+          h("h2", {}, "보내는 Gmail"),
+          sender && !changingSender ? h("div", { class: "line" }, h("span", {}, sender), h("button", { type: "button", class: "quiet link", onClick: () => {
+            changingSender = true;
+            draw();
+          } }, "바꾸기")) : [
+            h("p", { class: "small" }, "가족에게 메일을 보낼 Gmail이에요. 한 명 것만 한 번 연결하면 돼요."),
+            h(
+              "ol",
+              { class: "steps" },
+              h("li", {}, "그 Google 계정에서 2단계 인증을 켜요."),
+              h("li", {}, h("a", { href: "https://myaccount.google.com/apppasswords", target: "_blank", rel: "noopener" }, "앱 비밀번호 페이지"), "에서 이름을 ‘냉장고’로 적고 만들기를 눌러요."),
+              h("li", {}, "나온 16자리를 아래에 붙여넣어요. 로그인 비밀번호가 아니에요.")
+            ),
+            h("form", { class: "sender", novalidate: true, onSubmit: async (e) => {
+              e.preventDefault();
+              if (!gmail.value.trim()) return gmail.focus();
+              if (!password.value.trim()) return password.focus();
+              changingSender = false;
+              if (!await run(connectSender, "확인하고 있어요", () => call("PUT", "sender", { address: gmail.value, password: password.value }))) changingSender = true;
+            } }, gmail, password, connectSender)
+          ],
+          spot()
+        ),
+        h(
+          "section",
+          {},
+          h("h2", { style: "margin-bottom:8px" }, "마지막 발송 결과"),
+          lastResult(last),
+          h("button", { type: "button", class: "mid", disabled: !ready, onClick: (e) => run(e.currentTarget, "보내고 있어요", () => call("POST", "test-mail", {})) }, "테스트 메일 보내기"),
+          !ready && h("p", { class: "small", style: "margin-top:8px" }, "받을 이메일과 보내는 Gmail을 넣으면 보낼 수 있어요."),
+          spot()
+        ),
+        h(
+          "section",
+          {},
+          h("h2", {}, "가족 초대"),
+          h("p", { class: "small" }, "이 코드를 넣은 가족은 같은 냉장고를 봐요."),
+          h("div", { class: "code" }, h("strong", {}, app.fridge.code), inviteButton())
+        )
+      );
+    }
+    draw();
+    showLayer(h("div", { class: "page", role: "dialog", "aria-modal": "true", "aria-label": "설정" }, pageTop("설정"), body));
+  }
+  var installPrompt = null;
+  addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    installPrompt = event;
+    renderInside();
+  });
+  addEventListener("appinstalled", () => {
+    keep.set("homeTip", "done");
+    renderInside();
+  });
+  var fromHome = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  var wantsHomeTip = () => onPhone.matches && !fromHome && !inKakao && !app.tipLater && keep.get("homeTip") !== "done";
+  var HOME_STEPS = /iPhone|iPad|iPod/.test(navigator.userAgent) ? ["점 세 개(⋯)를 누르고 ‘공유’를 눌러요. 점 세 개가 없으면 공유 버튼을 바로 눌러요.", "뜬 창을 위로 쭉 밀어 올려서 ‘홈 화면에 추가’를 눌러요. 없으면 맨 아래 ‘동작 편집’에서 켜요.", "‘추가’를 누르면 끝이에요."] : /SamsungBrowser/.test(navigator.userAgent) ? ["오른쪽 아래 메뉴(☰)를 눌러요.", "‘현재 페이지 추가’를 누르고 ‘홈 화면’을 골라요.", "‘추가’를 누르면 끝이에요."] : ["오른쪽 위 점 세 개(⋮)를 눌러요.", "‘홈 화면에 추가’를 골라요.", "‘설치’나 ‘추가’를 누르면 끝이에요."];
+  async function addToHome() {
+    if (installPrompt) {
+      const ask = installPrompt;
+      installPrompt = null;
+      ask.prompt();
+      await ask.userChoice;
+      keep.set("homeTip", "done");
+      return renderInside();
+    }
+    const finish = (forever) => () => {
+      if (forever) keep.set("homeTip", "done");
+      app.tipLater = true;
+      closeLayer();
+      renderInside();
+    };
+    showLayer(h(
+      "div",
+      { class: "cover" },
+      h("div", { class: "cover-gap", onClick: closeLayer }),
+      h(
+        "div",
+        { class: "sheet", role: "dialog", "aria-modal": "true", "aria-label": "홈 화면에 추가하기" },
+        h("div", { class: "sheet-top" }, h("h2", { tabindex: -1 }, "홈 화면에 추가하기")),
+        h("ol", { class: "steps" }, HOME_STEPS.map((step) => h("li", {}, step))),
+        h(
+          "div",
+          { class: "sheet-buttons" },
+          h("button", { type: "button", class: "big", onClick: finish(true) }, "다 했어요"),
+          h("button", { type: "button", class: "big soft", onClick: finish(false) }, "나중에")
+        )
+      )
+    ));
+  }
+  var watchedBadge = null;
+  function dodgeBadge() {
+    const badge = document.getElementById("nl-badge-frame");
+    if (badge && badge !== watchedBadge) {
+      watchedBadge = badge;
+      new ResizeObserver(dodgeBadge).observe(badge);
+    }
+    const box = badge?.getBoundingClientRect();
+    if (box && box.height > 130) return;
+    const covers = Boolean(box?.height) && box.left < fridgeEl.getBoundingClientRect().right;
+    document.documentElement.style.setProperty("--badge", covers ? `${Math.max(0, Math.round(box.height) - 12)}px` : "0px");
+  }
+  new MutationObserver(dodgeBadge).observe(document.body, { childList: true });
+  addEventListener("resize", dodgeBadge);
+  $("openDoor").addEventListener("click", () => setOpen(true));
+  $("closeDoor").addEventListener("click", () => setOpen(false));
+  $("openSettings").addEventListener("click", openSettings);
+  addEl.addEventListener("click", () => openForm());
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) refresh();
+  });
+  setInterval(() => {
+    if (!document.hidden) refresh();
+  }, 6e4);
+  function invitedCode() {
+    const code = new URLSearchParams(location.search).get("code") ?? new URLSearchParams(location.hash.slice(1)).get("code");
+    if (code) history.replaceState(null, "", location.pathname);
+    return code;
+  }
+  function start() {
+    const invited = invitedCode();
+    if (invited && invited !== app.code) {
+      app.fridge = null;
+      app.gate = "wait";
+      setOpen(false, true);
+      render();
+      enter(invited);
+    } else if (app.fridge) {
+      app.gate = "";
+      setOpen(keep.get("openedOn") === today(), true);
+      render();
+      refresh();
+    } else {
+      setOpen(false, true);
+      if (app.code) enter(app.code);
+      else knock();
+    }
+  }
+  addEventListener("hashchange", () => {
+    if (location.hash.includes("code=")) start();
+  });
+  if (inKakao) {
+    const here = location.href;
+    const loaded = new Promise((done) => {
+      if (document.readyState === "complete") done();
+      else addEventListener("load", done, { once: true });
+    });
+    Promise.race([loaded, new Promise((done) => setTimeout(done, 1500))]).then(() => {
+      location.href = `kakaotalk://web/openExternal?url=${encodeURIComponent(here)}`;
+    });
+  }
+  start();
+  dodgeBadge();
+
+  // demo/report.js
+  var fridge2 = document.getElementById("fridge");
+  var was = "";
+  var look = () => {
+    const open = fridge2.classList.contains("open");
+    const now = `${open}${Boolean(fridge2.querySelector(".page"))}`;
+    if (now === was) return;
+    was = now;
+    tell({ did: open ? "opened" : "closed", bright: open || Boolean(fridge2.querySelector(".page")) });
+  };
+  new MutationObserver(look).observe(fridge2, { attributes: true, attributeFilter: ["class"], childList: true });
+  document.getElementById("openSettings").addEventListener("click", () => tell({ did: "settings" }));
+  tell({ did: "ready" });
+})();
+</script>
+</body>
+</html>

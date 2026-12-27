@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>먼저 먹자 | 냉장고 기한 알림 앱</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="냉장고 속 음식의 기한이 7일, 3일, 1일 남으면 가족에게 이메일로 알려주는 앱이에요. 바로 눌러볼 수 있어요.">
+<meta name="theme-color" content="#93A38D">
+<meta property="og:title" content="먼저 먹자">
+<meta property="og:description" content="냉장고 속 음식의 기한을 이메일로 알려주는 우리 집 앱">
+<meta property="og:image" content="https://leejuhwa1.github.io/meonjeo-meokja/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* 앱과 같은 색을 쓴다: 쑥색 문, 먹색 글자, 차가운 흰 안쪽, 남은 날 색 세 가지 */
+:root{color-scheme:light;--door:#93A38D;--ink:#17242B;--sub:#40515A;--wall:#F3F7F9;--glass:#C4DAE2;--veg:#DDEBE4;--ice:#CFDFEA;--red:#C3261D;--orange:#FF9A3D;--yellow:#FFE07A;
+--door-hi:color-mix(in srgb,var(--door),#fff 10%);--door-lo:color-mix(in srgb,var(--door),#17242B 10%);--grip:color-mix(in srgb,var(--door) 72%,#17242B)}
+html{font-size:16px}
+@media(min-width:900px) and (min-height:480px){html{font-size:clamp(11px,1.25vw,20px)}}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--wall);color:var(--ink);font:400 1.125rem/1.6 'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;word-break:keep-all;overflow-wrap:anywhere;overflow-x:clip}
+h1,h2,h3,p,ul,ol,figure{margin:0;padding:0}p{text-wrap:pretty}h3,b{text-wrap:balance}.nb{white-space:nowrap}ul,ol{list-style:none}svg{display:block}
+h2{font-size:clamp(2rem,8vw,2.5rem);font-weight:700;line-height:1.22;letter-spacing:-.03em;text-wrap:balance}
+h3{font-size:1.375rem;font-weight:700;line-height:1.35}
+button{font:inherit;color:inherit;border:0;padding:0;background:none;cursor:pointer}a{color:inherit}
+:focus-visible{outline:3px solid #0B5C8A;outline-offset:3px;border-radius:4px}
+.s{position:relative;padding:4rem 1.25rem}.lead{margin-top:.75rem;max-width:34em;color:var(--sub)}.src{font-size:.875rem;line-height:1.5;color:var(--sub)}
+.left{display:inline-block;padding:.12em .55em;border-radius:.4em;font-weight:700;line-height:1.45;white-space:nowrap}.over{background:#CBD3D7;color:#36444B}.red{background:var(--red);color:#fff}.orange{background:var(--orange);color:#331A00}.yellow{background:var(--yellow);color:#3D3000}.calm{background:#E4ECF0;color:var(--sub)}
+@media(min-width:900px) and (min-height:480px){body{font-size:1.25rem}h2{font-size:3.1rem}h3{font-size:1.55rem}.s{padding:6.5rem max(5.5rem,calc((100vw - 69rem)/2))}.src{font-size:1rem}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.memo{position:absolute;background:#fff;border-radius:3px;transform:rotate(-1.6deg);box-shadow:0 1.4rem 2rem -.9rem rgba(23,36,43,.45),0 1px 3px rgba(23,36,43,.2)}
+.memo::before{content:'';position:absolute;left:calc(50% - 1.1em);top:-.9em;width:2.2em;height:2.2em;border-radius:50%;background:var(--ink);box-shadow:0 .3em .35em rgba(23,36,43,.35),inset .2em .2em 0 rgba(255,255,255,.16)}
+.memo strong{display:block;font-size:1.35em;line-height:1.3}.memo li{display:flex;align-items:center;gap:.8em;padding:.6em 0;border-top:1px solid #D5DFE3}.memo li svg{flex:none;width:3.3em;height:3.3em}.memo li b{display:block;font-size:1.2em;font-weight:600;line-height:1.3}.memo ul{margin-top:.5em}
+.grip{position:absolute;display:flex;flex-direction:column;align-items:center;font-weight:700}.grip i{display:block;border-radius:99px;background:var(--grip);box-shadow:.4rem .7rem 1rem -.2rem rgba(23,36,43,.42),inset 3px 0 0 rgba(255,255,255,.18)}
+.shelf{--i:4rem;position:relative;display:flex;justify-content:space-between;gap:.25rem}
+.shelf::before{content:'';position:absolute;left:-1.25rem;right:-1.25rem;top:calc(var(--i)*.955);height:.6rem;background:var(--glass);border-top:2px solid #fff;border-bottom:2px solid #93B3BF;box-shadow:0 .8rem 1rem -.5rem rgba(40,70,85,.3)}
+.shelf li{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;text-align:center}.shelf svg{width:var(--i);height:var(--i)}.shelf b{margin-top:calc(.6rem + 8px);font-size:1rem;font-weight:600;white-space:nowrap}.shelf .left{font-size:.9375rem;margin-top:.15rem}
+.slot{position:relative;justify-self:center;width:calc(414px*var(--s,.8));height:calc(868px*var(--s,.8))}
+.phone{position:absolute;left:0;top:0;width:414px;height:868px;padding:12px;border-radius:58px;background:#17242B;transform:scale(var(--s,.8));transform-origin:0 0;box-shadow:0 40px 60px -28px rgba(23,36,43,.65),inset 0 0 0 2px #3A4A53}
+.screen{height:100%;border-radius:47px;overflow:hidden;background:var(--door);display:flex;flex-direction:column;transition:background .3s}.bright .screen{background:#fff}
+.bar{flex:none;height:44px;display:flex;align-items:center;justify-content:space-between;padding:4px 30px 0;font:600 16px/1 'IBM Plex Sans KR',sans-serif}.bar i{width:104px;height:28px;border-radius:14px;background:#17242B}.bar svg{width:26px;height:13px}
+.phone iframe{flex:1;width:100%;border:0;background:var(--door)}
+.hero{background:linear-gradient(102deg,var(--door-hi),var(--door) 45%,var(--door-lo));display:grid;grid-template-columns:minmax(0,1fr);gap:2rem;padding-top:3rem}
+.hero h1{font-size:4.5rem;font-weight:700;line-height:1;letter-spacing:-.05em}.hero .what{margin-top:1.2rem;font-size:1.25rem;font-weight:500;line-height:1.55;max-width:24em}
+.hero .note{margin-top:1.2rem;font-size:1rem}.hero button{min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:.25em}
+@media(min-width:900px) and (min-height:480px){.hero{min-height:100vh;grid-template-columns:1fr auto;gap:4rem;align-items:center;padding-block:1.500rem;padding-right:max(9rem,calc((100vw - 62rem)/2))}.hero h1{font-size:9.500rem}.hero .what{font-size:1.750rem;margin-top:2rem}.hero .note{font-size:1.15rem;margin-top:2rem}.shelf{--i:8rem}.shelf::before{height:.8rem}.shelf b{margin-top:calc(1.1rem + 6px);font-size:1.4rem}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="milk" viewBox="0 0 64 64"><path fill="#A9CBE2" d="M16 24h32v38H16z"/><path fill="#7FAECD" d="M16 24l7-12h18l7 12z"/><path fill="#5B8FB4" d="M22 6h20v6H22z"/><path fill="#fff" d="M16 37h32v13H16z"/></symbol>
+<symbol id="leaf" viewBox="0 0 64 64"><path fill="#5E9B5A" d="M32 60C13 52 7 30 17 12c11 6 16 22 15 48z"/><path fill="#48824A" d="M32 60c19-8 25-30 15-48-11 6-16 22-15 48z"/><path fill="#83BB74" d="M32 58C22 44 22 20 32 4c10 16 10 40 0 54z"/><path fill="#DDEBC8" d="M27 48h10v14H27z"/></symbol>
+<symbol id="fruit" viewBox="0 0 64 64"><path fill="#D65A50" d="M32 22c-6-5-22-4-22 14 0 14 10 26 17 26 3 0 3-1 5-1s2 1 5 1c7 0 17-12 17-26 0-18-16-19-22-14z"/><path fill="#6B4A32" d="M30 21c0-6 1-11 4-15l3 2c-3 4-3.5 8-3.5 13z"/><path fill="#6DA35E" d="M36 14c3-7 10-8 15-6-2 6-8 10-15 6z"/><path fill="#F2A79E" d="M16 37c0-6 3-9 8-9v4c-3 0-4 2-4 5z"/></symbol>
+<symbol id="meat" viewBox="0 0 64 64"><path fill="#AEBFC8" d="M4 55h56l-3 7H7z"/><path fill="#F4D3C6" d="M7 42C3 28 14 15 31 15c14 0 27 5 27 17 0 11-9 13-16 15-7 2-8 9-18 9-9 0-14-6-17-14z"/><path fill="#CB544E" d="M12 40c-3-11 6-20 19-20 12 0 22 4 22 12 0 8-7 8-13 10-7 2-9 9-16 9-6 0-10-5-12-11z"/><path fill="#FFF4EA" d="M22 33a6 6 0 1 0 12 0 6 6 0 1 0-12 0z"/></symbol>
+<symbol id="fish" viewBox="0 0 64 64"><path fill="#AEBFC8" d="M4 55h56l-3 7H7z"/><path fill="#6F95AD" d="M6 38c8-14 26-18 40-4l12-9v26l-12-9C32 56 14 52 6 38z"/><path fill="#C5D9E4" d="M6 38c8 14 26 18 40 4-14 2-28 1-40-4z"/><circle fill="#17242B" cx="18.500" cy="34" r="2.500"/></symbol>
+<symbol id="dish" viewBox="0 0 64 64"><path fill="#C3DAE1" d="M8 32h48l-4 30H12z"/><path fill="#D9793F" d="M11.500 42h41L50 60H14z"/><path fill="#4A7D8B" d="M5 23h54v9H5zM24 18h16v5H24z"/></symbol>
+<symbol id="drink" viewBox="0 0 64 64"><path fill="#F0A63A" d="M26 11h12v7c7 4 9 9 9 16v28H17V34c0-7 2-12 9-16z"/><path fill="#3F6F9A" d="M26 4h12v7H26z"/><path fill="#fff" d="M17 38h30v13H17z"/><path fill="#F0A63A" d="M22 42h20v5H22z"/></symbol>
+<symbol id="sauce" viewBox="0 0 64 64"><path fill="#B5473D" d="M20 21h24c3 4 4 8 4 14v27H16V35c0-6 1-10 4-14z"/><path fill="#7E2B25" d="M22 14h20v7H22z"/><path fill="#CDBFA5" d="M29 4h6l2 10H27z"/><path fill="#FBE9D8" d="M20 38h24v14H20z"/></symbol>
+<symbol id="box" viewBox="0 0 64 64"><path fill="#CBAA7E" d="M9 26h46v36H9z"/><path fill="#AE8A5E" d="M9 26l7-11h32l7 11z"/><path fill="#EBDCC2" d="M28 15h8v24h-8z"/></symbol>
+<symbol id="post" viewBox="0 0 64 44"><rect fill="#fff" stroke="#17242B" stroke-width="3" x="1.500" y="1.500" width="61" height="41" rx="4"/><path fill="none" stroke="#17242B" stroke-width="3" stroke-linejoin="round" d="M3 5l29 22L61 5"/></symbol>
+</svg>
+
+
+<section class="s hero" id="top">
+  <div>
+    <h1>먼저<br>먹자</h1>
+    <p class="what">냉장고에 넣어 두고 잊어버리는 음식이 없게, 기한이 7일, 3일, 1일 남으면 이메일로 알려주는 앱이에요. 우리 가족이 쓰려고 만들었어요.</p>
+    <p class="note">휴대폰 화면을 직접 눌러보세요. 음식은 예시고, 메일은 나가지 않아요.<br><button type="button" id="again">처음 상태로 되돌리기</button></p>
+  </div>
+  <div class="slot"><div class="phone" id="phone"><div class="screen">
+    <div class="bar" aria-hidden="true"><span id="clock">8:00</span><i></i><svg viewBox="0 0 26 13"><rect x=".75" y=".75" width="21.500" height="11.500" rx="3.200" fill="none" stroke="#17242B" stroke-width="1.500"/><rect x="3" y="3" width="17" height="7" rx="1.500" fill="#17242B"/><path d="M24 4.500v4" stroke="#17242B" stroke-width="2" stroke-linecap="round"/></svg></div>
+    <iframe id="app" src="app.html" title="먼저 먹자 체험판"></iframe>
+  </div></div></div>
+</section>
+
+<!-- 알림 -->
+<style>
+.alarm{background:#fff}.rail{position:relative;margin-top:2rem;touch-action:pan-y}
+.rail ol{display:grid;grid-template-columns:repeat(9,minmax(0,1fr))}
+.posts li{display:flex;justify-content:center;height:3.4rem}.posts button{width:100%;display:flex;flex-direction:column;align-items:center;min-height:44px}.posts svg{width:2.300rem;height:1.600rem;transition:transform .25s}.posts .on svg{transform:translateY(.3rem) scale(1.35)}
+.walk{position:relative;height:5.200rem}.walk span{position:absolute;bottom:-.150rem;left:calc((8.500 - var(--d,3))/9*100%);width:5rem;margin-left:-2.500rem;transition:left .35s cubic-bezier(.3,.7,.3,1)}.walk svg{width:5rem;height:5rem}
+.days li{height:2.900rem;display:grid;place-items:center;font-size:.9375rem;font-weight:700;border-left:2px solid #fff;white-space:nowrap}.days li:first-child{border-radius:.6rem 0 0 .6rem;border-left:0}.days li:last-child{border-radius:0 .6rem .6rem 0}
+.rail input{position:absolute;left:0;right:0;bottom:0;width:100%;height:8.100rem;margin:0;opacity:0;cursor:grab}.rail input:focus-visible~.days{outline:3px solid #0B5C8A;outline-offset:4px;border-radius:.6rem}
+.got{display:grid;gap:1.2rem;margin-top:2rem;align-items:center}.got .left{font-size:1.750rem;justify-self:start}
+.mail{display:grid;grid-template-columns:3.200rem 1fr;gap:1rem;align-items:center;padding:1.100rem 1.200rem;border-radius:1rem;background:var(--ink);color:#fff;min-height:7.600rem}.mail>svg{width:3.200rem;height:2.200rem}.mail small{display:block;font-size:.9375rem;color:#C9D6C3}.mail strong{display:block;font-size:1.375rem;line-height:1.35}.mail em{font-style:normal;font-size:1rem;color:#DCE6EB}
+.mail.none{background:#E9F0F3;color:var(--sub)}.mail.none>svg{opacity:.35}.mail.none small,.mail.none em{color:var(--sub)}
+@media(min-width:900px) and (min-height:480px){.rail{margin-top:1.800rem}.posts li{height:4.900rem}.posts svg{width:4.200rem;height:2.900rem}.walk{height:8.600rem}.walk span{width:8.600rem;margin-left:-4.300rem}.walk svg{width:8.600rem;height:8.600rem}.days li{height:3.700rem;font-size:1.35rem}.rail input{height:12.300rem}.got{grid-template-columns:auto minmax(0,1fr);gap:3rem;margin-top:2.300rem}.got .left{font-size:3.200rem;min-width:15rem;text-align:center}.mail{grid-template-columns:6rem 1fr;gap:2rem;padding:1.600rem 2.200rem;min-height:9.400rem}.mail>svg{width:6rem;height:4.100rem}.mail small{font-size:1.15rem}.mail strong{font-size:2.100rem}.mail em{font-size:1.25rem}}
+</style>
+<section class="s alarm" id="alarm" data-name="알림">
+  <div>
+    <h2>7일, 3일, 1일 남은 아침에 메일이 와요</h2>
+    <p class="lead">휴대폰이 아니라 서버가 매일 오전 8시에 확인해서, 앱을 꺼 둬도 가족 모두에게 가요.</p>
+    <p class="lead" id="who">우유를 좌우로 옮겨보세요. 날짜가 가까워지면 색도 바뀌어요.</p>
+  </div>
+  <div>
+    <div class="rail" id="rail">
+      <ol class="posts"><li></li><li><button type="button" data-day="7" aria-label="7일 남은 날 보기"><svg><use href="#post"/></svg></button></li><li></li><li></li><li></li><li><button type="button" data-day="3" aria-label="3일 남은 날 보기" class="on"><svg><use href="#post"/></svg></button></li><li></li><li><button type="button" data-day="1" aria-label="1일 남은 날 보기"><svg><use href="#post"/></svg></button></li><li></li></ol>
+      <div class="walk" aria-hidden="true"><span><svg><use href="#milk" id="hero"/></svg></span></div>
+      <input type="range" id="day" min="0" max="8" value="5" aria-label="남은 날">
+      <ol class="days" aria-hidden="true"><li class="calm">8일</li><li class="yellow">7일</li><li class="yellow">6일</li><li class="yellow">5일</li><li class="yellow">4일</li><li class="orange">3일</li><li class="orange">2일</li><li class="red">1일</li><li class="red">오늘</li></ol>
+    </div>
+    <div class="got" aria-live="polite">
+      <span class="left orange" id="state">3일 남음</span>
+      <div class="mail" id="mail"><svg><use href="#post"/></svg><div><small id="m1">먼저 먹자 · 오전 8:00</small><strong id="m2">우유, 3일 남았어요</strong><em id="m3">같은 날 알릴 음식이 여러 개면 한 통으로 묶어요.</em></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 디자인 -->
+<style>
+.look{background:var(--veg);display:grid;gap:2rem}
+.fr{position:relative;width:46em;height:39em;font-size:min(1rem,calc((100vw - 2.500rem)/46));justify-self:center}
+.body{position:absolute;left:13.500em;top:2em;width:21em;height:34em;perspective:78em;perspective-origin:60% 45%}
+.shell{position:absolute;inset:0;padding:.9em;border-radius:1.6em;background:var(--door-lo);box-shadow:0 2.600em 2.400em -1.600em rgba(23,36,43,.5)}
+.core{position:relative;height:100%;border-radius:.9em;overflow:hidden;background:radial-gradient(110% 40% at 50% 0,#fff,#F3F7F9 60%,#E3ECF0)}
+.core .l{position:absolute;left:24%;right:12%;top:0;height:.7em;border-radius:0 0 .5em .5em;background:#fff;box-shadow:0 0 2.200em 1.400em #fff}
+.core .g{position:absolute;left:0;right:0;height:.6em;background:var(--glass);border-top:2px solid #fff;border-bottom:2px solid #93B3BF}
+.core svg{position:absolute;width:5em;height:5em}.core .v{position:absolute;left:.6em;right:.6em;top:18.200em;height:5.600em;border-radius:.8em;background:#D3E5DB;border:2px solid #A9C6B8}.core .z{position:absolute;left:0;right:0;bottom:0;height:7.400em;background:var(--ice);border-top:.5em solid #EAF3F9}
+.leaf{position:absolute;inset:0;border-radius:1.6em;background:linear-gradient(95deg,var(--door-lo),var(--door) 45%,var(--door-hi));transform-origin:0 50%;transform:rotateY(-63deg);box-shadow:inset -.4em 0 0 rgba(255,255,255,.32)}
+.leaf .memo{left:2.600em;top:5em;width:13em;padding:2em 1.2em .6em;font-size:1em}.leaf .memo strong{font-size:1.4em}.leaf .memo li{padding:.45em 0;gap:.6em}.leaf .memo li svg{width:2.600em;height:2.600em}.leaf .grip{right:1em;top:12em}.leaf .grip i{width:1.500em;height:13em}
+.tag{position:absolute;font-size:max(1em,13px);line-height:1.4}.tag b{display:block;font-size:1.3em}.tag::after{content:'';position:absolute;height:2px;background:var(--ink)}
+.t1{left:0;top:7em;width:9em}.t1::after{left:6.600em;top:.95em;width:8em}.t2{left:0;top:27em;width:9em}.t2::after{left:7em;top:.95em;width:9.500em}
+.t3{left:37em;top:1.900em;width:10em}.t3::after{right:calc(100% + .5em);top:.95em;width:7em}.t4{left:37em;top:16em;width:10em}.t4::after{right:calc(100% + .5em);top:.95em;width:4em}
+.why2{display:grid;gap:1.800rem}.why2 p{margin-top:.35rem}.why2 .chips{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.8rem;font-size:1.0625rem}.why2 .calm{background:#fff}
+@media(max-width:899px),(max-height:479px){.look{grid-template-columns:minmax(0,1fr)}.tag{width:auto;font-size:13px;line-height:1.3}.tag b{font-size:1em}.tag span{display:none}.t1{left:0;top:16%}.t2{left:0;top:66%}.t1::after,.t2::after{left:calc(100% + 4px);top:.6em;width:min(7vw,3rem)}.t3{left:77%;top:3%}.t4{left:79%;top:41%}.t3::after{display:none}.t4::after{right:calc(100% + 3px);top:.6em;width:min(5vw,2rem)}}
+@media(min-width:560px) and (max-width:899px){.tag{font-size:16px}.tag span{display:block;font-size:.875em}.t3{left:77%}}
+@media(min-width:900px) and (min-height:480px){.look{grid-template-columns:40rem 1fr;gap:0 2.500rem;align-items:center;padding-block:4rem}.fr{font-size:.87rem}.look h2{font-size:2.700rem}.why2{gap:1.500rem}.why2 p,.why2 .chips{font-size:1.200rem}}
+</style>
+<section class="s look" id="design" data-name="디자인">
+  <div class="fr" role="img" aria-label="반쯤 열린 냉장고 그림. 문에는 자석 메모가 붙어 있고, 안쪽에는 조명과 유리 선반이 보인다">
+    <div class="body"><div class="shell"><div class="core"><div class="l"></div>
+      <div class="g" style="top:8.300em"></div><svg style="left:8.800em;top:3.500em"><use href="#dish"/></svg><svg style="left:13.800em;top:3.500em"><use href="#milk"/></svg>
+      <div class="g" style="top:16em"></div><svg style="left:8.800em;top:11.200em"><use href="#fish"/></svg><svg style="left:13.800em;top:11.200em"><use href="#meat"/></svg>
+      <div class="v"></div><svg style="left:8.800em;top:18.300em"><use href="#leaf"/></svg><svg style="left:13.500em;top:18.300em"><use href="#fruit"/></svg>
+      <div class="z"></div><svg style="left:11.500em;top:26.900em"><use href="#box"/></svg></div></div>
+      <div class="leaf"><div class="memo"><strong>먼저 먹어요</strong><ul><li><svg><use href="#milk"/></svg><b>우유</b></li><li><svg><use href="#leaf"/></svg><b>시금치</b></li></ul></div><div class="grip"><i></i></div></div>
+    </div>
+    <div class="tag t1"><b>자석 메모</b><span>급한 것만 적어요</span></div>
+    <div class="tag t2"><b>문 여닫기</b><span>0.5초 만에 열려요</span></div>
+    <div class="tag t3"><b>안쪽 조명</b><span>문이 열리면 켜져요</span></div>
+    <div class="tag t4"><b>유리 선반</b><span>급한 음식이 왼쪽에 놓여요</span></div>
+  </div>
+  <div class="why2">
+    <h2>냉장고 느낌은 <span class="nb">네 가지로만 냈어요</span></h2>
+    <div><h3>남은 날은 색과 글자로 함께 알려요</h3><p>색이 잘 구분되지 않아도 글자로 읽혀요.</p><div class="chips"><span class="left yellow">7일 남음</span><span class="left orange">3일 남음</span><span class="left red">오늘까지</span><span class="left over">날짜 지남</span></div></div>
+    <div><h3>날짜 이름은 두 가지 중에 골라요</h3><p>2024년부터 포장지에는 소비기한이 적혀요. 그런데 냉장 우유는 2031년에야 바뀌어서, 집에는 두 이름이 섞여 있어요. <a class="src" href="https://www.sidae.com/article/2024011814332587128">sidae.com 기사, 2024.01.19</a></p></div>
+  </div>
+</section>
+
+<!-- 고친 것 -->
+<style>
+.fix{background:var(--ice)}.fix .shelf{--i:5.200rem;margin-top:1.200rem}.fix .shelf::before{left:0;right:0}.two{display:grid;gap:2.200rem;margin-top:2rem}.two h3 span{font-weight:500;color:var(--sub)}
+.more{display:grid;gap:1.200rem;margin-top:2.400rem;padding-top:1.500rem;border-top:2px solid var(--ink)}.more b{display:block;font-size:1.125rem;line-height:1.45}.more p{color:var(--sub)}
+@media(min-width:900px) and (min-height:480px){.two{grid-template-columns:1fr 1fr;gap:6rem;margin-top:2.600rem}.fix .shelf{--i:9rem;margin-top:1.600rem}.fix .shelf b{font-size:1.600rem}.fix .shelf .left{font-size:1.200rem}.more{grid-template-columns:1fr 1fr;gap:6rem;margin-top:3rem;padding-top:1.900rem}.more b{font-size:1.400rem}.more p{font-size:1.200rem}}
+</style>
+<section class="s fix" id="feedback" data-name="고친 것">
+  <h2>돼지고기를 넣었는데 생선 그림이 떴어요</h2>
+  <p class="lead">앱을 써본 엄마가 알려줬어요. 고기와 생선이 한 종류로 묶여 있었거든요.</p>
+  <div class="two">
+    <div><h3>처음 <span>고기·생선이 한 종류</span></h3><ul class="shelf"><li><svg><use href="#fish"/></svg><b>돼지고기</b></li><li><svg><use href="#fish"/></svg><b>고등어</b></li></ul></div>
+    <div><h3>지금 <span>고기와 생선이 따로</span></h3><ul class="shelf"><li><svg><use href="#meat"/></svg><b>돼지고기</b></li><li><svg><use href="#fish"/></svg><b>고등어</b></li></ul></div>
+  </div>
+  <div class="more">
+    <div><b>아이폰에서 ‘홈 화면에 추가’를 못 찾았어요</b><p>메뉴가 숨어 있는 곳까지 앱 안에서 알려주게 고쳤어요.</p></div>
+    <div><b>휴대폰에서 ‘음식 넣기’ 버튼이 가려졌어요</b><p>서버 회사 표시가 그 위에 떠서, 버튼을 더 위로 올렸어요.</p></div>
+  </div>
+</section>
+
+<!-- 만든 과정 -->
+<style>
+.made{background:var(--ink);color:#fff}.made .lead{color:#C9D6C3}.line{position:relative;display:grid;gap:1.400rem;margin-top:2.200rem;padding-left:1.800rem}.line::before{content:'';position:absolute;left:.45rem;top:.6rem;bottom:.6rem;width:3px;background:#5B6E78}
+.line li{position:relative}.line li::before{content:'';position:absolute;left:-1.800rem;top:.45rem;width:1.100rem;height:1.100rem;border-radius:50%;background:var(--door-hi)}.line .key::before{background:var(--yellow)}.line b{display:block;font-size:1.500rem;line-height:1.3;font-variant-numeric:tabular-nums}.line span{color:#DCE6EB;text-wrap:balance}.hour{display:none}
+.who{display:grid;gap:1.600rem;margin-top:2.600rem}.who ul{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.8rem}.who li{padding:.35rem .9rem;border-radius:.6rem;background:#2A3A43}.who div:first-child li{background:var(--door-hi);color:var(--ink);font-weight:600}
+@media(min-width:900px) and (min-height:480px){.time{position:relative;margin-top:5.600rem}.line{display:block;height:12.500rem;margin-top:0;padding:0}.line::before{left:0;right:0;top:0;bottom:auto;width:auto;height:4px}.line li{position:absolute;left:var(--x);top:0;width:13rem;padding-top:1.900rem}.line li:first-child{width:10.500rem}.line li::before{left:0;top:-.75rem;width:1.600rem;height:1.600rem}.line li:last-child{left:auto;right:0;text-align:right}.line li:last-child::before{left:auto;right:0}.line b{font-size:2.200rem}.line span{font-size:1.250rem;line-height:1.45;display:block}
+.hour{display:block;position:absolute;left:0;width:63.200%;top:-3.700rem;height:2.300rem;border:3px solid var(--yellow);border-bottom:0;border-radius:.6rem .6rem 0 0}.hour em{position:absolute;left:50%;top:-1.350rem;transform:translateX(-50%);padding:0 1.200rem;background:var(--ink);font-style:normal;font-size:1.700rem;font-weight:700;line-height:1.500;color:var(--yellow)}
+.who{grid-template-columns:1fr 1fr;gap:5rem;margin-top:1.500rem}.who li{font-size:1.200rem}}
+</style>
+<section class="s made" id="process" data-name="만든 과정">
+  <h2>아이디어를 적은 지 1시간 만에 첫 버전을 올렸어요</h2>
+  <p class="lead">2026년 12월 24일 밤이에요.</p>
+  <div class="time">
+    <div class="hour" aria-hidden="true"><em>1시간</em></div>
+    <ol class="line">
+      <li style="--x:0%"><b>22:46</b><span>아이디어를 프롬프트로 정리</span></li>
+      <li style="--x:16.800%"><b>23:02</b><span>눌러보는 화면 시안 완성</span></li>
+      <li style="--x:38.900%"><b>23:23</b><span>실제로 쓰는 앱을 만들기 시작</span></li>
+      <li style="--x:63.200%" class="key"><b>23:46</b><span>넷리파이에 첫 버전을 올림</span></li>
+      <li style="--x:100%"><b>0:21</b><span>엄마 의견을 듣고 고기와 생선을 나눔</span></li>
+    </ol>
+  </div>
+  <div class="who">
+    <div><h3>제가 정한 것</h3><ul><li>7·3·1일 이메일 알림</li><li>냉장고를 여는 느낌</li><li>가족이 같이 쓰는 앱</li><li>앱 주소와 올리는 방법</li></ul></div>
+    <div><h3>AI(Claude)에게 맡긴 것</h3><ul><li>화면 시안과 그림</li><li>코드</li><li>자동 시험 22개</li></ul></div>
+  </div>
+</section>
+
+
+<script>
+{
+const $=(q)=>document.querySelector(q), $$=(q)=>[...document.querySelectorAll(q)], root=document.documentElement;
+const app=$('#app'), phone=$('#phone');
+
+/* 휴대폰 크기를 화면에 맞춘다 */
+const fit=()=>{
+  const wide=innerWidth>=900&&innerHeight>=480;
+  root.style.setProperty('--s',(wide?Math.min(1,Math.max(.6,(innerHeight-48)/868)):Math.min(1,(root.clientWidth-40)/414)).toFixed(4));
+};
+addEventListener('resize',fit); fit();
+const clock=()=>{$('#clock').textContent=new Date().toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit',hour12:false});};
+clock(); setInterval(clock,20000);
+
+/* 체험판에 넣은 음식을 알림 설명으로 가져온다 */
+const PIC={'유제품':'milk','채소':'leaf','과일':'fruit','고기':'meat','생선':'fish','반찬':'dish','음료':'drink','소스':'sauce','기타':'box'};
+const START={name:'우유',kind:'유제품'}; let food=START;
+addEventListener('message',({source,data})=>{
+  if(source!==app.contentWindow||data?.from!=='meonjeo-demo')return;
+  if('bright' in data)phone.classList.toggle('bright',Boolean(data.bright));
+  if(data.did==='added'&&data.food?.name){food={name:String(data.food.name).slice(0,20),kind:data.food.kind};show();}
+});
+$('#again').addEventListener('click',()=>{phone.classList.remove('bright');food=START;show();app.contentWindow.location.replace(new URL('app.html',location.href));});
+
+/* 알림: 남은 날을 옮기면 색과 메일이 바뀐다 */
+const range=$('#day'), rail=$('#rail'), state=$('#state'), mail=$('#mail');
+const SAY={7:'7일 남았어요',3:'3일 남았어요',1:'내일까지예요'};
+const show=()=>{
+  const d=8-Number(range.value), sent=d in SAY;
+  rail.style.setProperty('--d',d);
+  $('#hero').setAttribute('href','#'+(PIC[food.kind]??'box'));
+  $('#who').textContent=food===START?'우유를 좌우로 옮겨보세요. 날짜가 가까워지면 색도 바뀌어요.':`‘${food.name}’, 방금 위에서 넣은 음식이에요. 좌우로 옮겨보세요.`;
+  state.textContent=d?`${d}일 남음`:'오늘까지';
+  state.className='left '+(d<=1?'red':d<=3?'orange':d<=7?'yellow':'calm');
+  $$('.posts button').forEach((b)=>b.classList.toggle('on',Number(b.dataset.day)===d));
+  mail.classList.toggle('none',!sent);
+  const next=[7,3,1].find((n)=>n<d);
+  $('#m1').textContent=sent?'먼저 먹자 · 오전 8:00':'메일 없음';
+  $('#m2').textContent=sent?`${food.name}, ${SAY[d]}`:'이날은 메일이 없어요';
+  $('#m3').textContent=sent?'같은 날 알릴 음식이 여러 개면 한 통으로 묶어요.':next?`다음 메일은 ${next}일 남은 날 아침에 와요.`:'하루 전 아침에 마지막 메일이 갔어요.';
+  range.setAttribute('aria-valuetext',`${state.textContent}, ${$('#m2').textContent}`);
+};
+range.addEventListener('input',show); range.addEventListener('pointerup',()=>range.blur());
+$$('.posts button').forEach((b)=>b.addEventListener('click',()=>{range.value=8-Number(b.dataset.day);show();}));
+
+show();
+}
+</script>
+</body>
+</html>
